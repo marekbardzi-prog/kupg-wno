@@ -3,840 +3,617 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>OBRZUĆ MITOMANA - Cyber Slingshot</title>
+    <title>OBRZUĆ MITOMANA - Arcade Edition</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
     <style>
         * {
             box-sizing: border-box;
             user-select: none;
             -webkit-user-select: none;
+            touch-action: none;
         }
-        html, body {
+        body, html {
             margin: 0;
             padding: 0;
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background-color: #070412;
-            font-family: 'Chakra Petch', sans-serif;
+            background-color: #090312;
+            font-family: 'Inter', sans-serif;
             color: #ffffff;
-            touch-action: none;
         }
-        .font-comic {
-            font-family: 'Bangers', cursive;
-            letter-spacing: 0.06em;
-        }
-        .cyber-grid-bg {
-            background-image: 
-                radial-gradient(circle at 50% 30%, rgba(255, 0, 127, 0.18), transparent 60%),
-                linear-gradient(rgba(0, 243, 255, 0.08) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 243, 255, 0.08) 1px, transparent 1px);
-            background-size: 100% 100%, 40px 40px, 40px 40px;
-        }
-        .neon-text-pink {
-            text-shadow: 0 0 10px rgba(255, 0, 127, 0.9), 0 0 25px rgba(255, 0, 127, 0.6);
-        }
-        .neon-text-cyan {
-            text-shadow: 0 0 10px rgba(0, 243, 255, 0.9), 0 0 25px rgba(0, 243, 255, 0.6);
-        }
-        .neon-box {
-            background: rgba(13, 8, 34, 0.85);
-            border: 1.5px solid rgba(0, 243, 255, 0.45);
-            box-shadow: 0 0 20px rgba(0, 243, 255, 0.2), inset 0 0 15px rgba(255, 0, 127, 0.12);
-            backdrop-filter: blur(8px);
-        }
-        .weapon-card {
-            background: linear-gradient(145deg, rgba(22, 14, 52, 0.92), rgba(10, 6, 26, 0.96));
-            border: 2px solid rgba(0, 243, 255, 0.35);
-            transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            cursor: pointer;
-        }
-        .weapon-card:hover {
-            transform: translateY(-8px) scale(1.03);
-            border-color: #ff007f;
-            box-shadow: 0 0 30px rgba(255, 0, 127, 0.55), 0 0 15px rgba(0, 243, 255, 0.4);
-        }
-        .weapon-card:active {
-            transform: scale(0.97);
-        }
-        .ammo-btn {
-            transition: all 0.18s ease;
-            cursor: pointer;
-        }
-        .ammo-btn.active {
-            border-color: #ffe600 !important;
-            background: rgba(255, 230, 0, 0.22) !important;
-            box-shadow: 0 0 18px rgba(255, 230, 0, 0.65);
-            transform: scale(1.06);
-        }
-        canvas {
+        #gameCanvas {
             display: block;
             width: 100%;
             height: 100%;
+            position: fixed;
+            inset: 0;
+            z-index: 1;
         }
-        input[type="range"].neon-slider {
-            -webkit-appearance: none;
-            appearance: none;
-            background: rgba(255, 255, 255, 0.15);
-            height: 6px;
-            border-radius: 999px;
-            outline: none;
+        .glass-panel {
+            background: rgba(18, 8, 36, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(236, 72, 153, 0.35);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
         }
-        input[type="range"].neon-slider::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background: #00f3ff;
-            box-shadow: 0 0 10px #00f3ff;
-            cursor: pointer;
+        .weapon-btn {
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
         }
-        input[type="range"].neon-slider::-moz-range-thumb {
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            background: #00f3ff;
-            box-shadow: 0 0 10px #00f3ff;
-            cursor: pointer;
-            border: none;
+        .weapon-btn:hover {
+            transform: translateY(-4px) scale(1.03);
+        }
+        .weapon-btn:active {
+            transform: scale(0.97);
         }
     </style>
 </head>
-<body class="relative w-full h-full overflow-hidden">
+<body>
 
-    <!-- Odtwarzacz muzyki w tle -->
+    <!-- UKRYTY ODTWARZACZ MP3 -->
     <audio id="bgMusic" loop preload="auto"></audio>
 
-    <!-- Pełnoekranowy Canvas gry -->
+    <!-- GŁÓWNE PŁÓTNO GRY -->
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Górny pasek HUD (widoczny podczas gry) -->
-    <div id="hud" class="hidden fixed top-0 left-0 right-0 z-20 p-2 sm:p-4 pointer-events-none flex flex-col gap-2">
-        <div class="max-w-7xl w-full mx-auto flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
-            
-            <!-- Statystyki: Trafienia i Combo -->
-            <div class="neon-box rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-3 sm:gap-5">
-                <div>
-                    <div class="text-[10px] sm:text-xs uppercase tracking-wider text-cyan-300">Trafienia</div>
-                    <div id="scoreDisplay" class="font-comic text-2xl sm:text-3xl text-yellow-400 leading-none">0</div>
-                </div>
-                <div class="h-7 w-[1px] bg-white/20"></div>
-                <div>
-                    <div class="text-[10px] sm:text-xs uppercase tracking-wider text-pink-400">Combo</div>
-                    <div id="comboDisplay" class="font-comic text-2xl sm:text-3xl text-pink-500 leading-none">x1</div>
+    <!-- GÓRNY HUD PODCZAS GRY -->
+    <div id="hud" class="hidden fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 pointer-events-none">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Wynik i Kombo -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3">
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-pink-400 font-bold">Wynik</div>
+                        <div id="scoreVal" class="text-xl sm:text-2xl font-black text-white leading-none">0</div>
+                    </div>
+                    <div class="h-7 w-px bg-white/15"></div>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-cyan-400 font-bold">Kombo</div>
+                        <div id="comboVal" class="text-xl sm:text-2xl font-black text-cyan-300 leading-none">x1</div>
+                    </div>
                 </div>
             </div>
 
-            <!-- Przełącznik amunicji na żywo -->
-            <div class="neon-box rounded-xl p-1.5 flex items-center gap-1.5 sm:gap-2">
-                <button onclick="selectWeapon('poop')" id="btn-poop" class="ammo-btn rounded-lg px-2.5 py-1.5 sm:px-3.5 sm:py-2 border border-white/20 flex items-center gap-1.5 text-xs sm:text-sm font-bold">
-                    <span class="text-lg sm:text-xl">💩</span>
-                    <span class="hidden md:inline">GÓWNO</span>
-                </button>
-                <button onclick="selectWeapon('tomato')" id="btn-tomato" class="ammo-btn rounded-lg px-2.5 py-1.5 sm:px-3.5 sm:py-2 border border-white/20 flex items-center gap-1.5 text-xs sm:text-sm font-bold">
-                    <span class="text-lg sm:text-xl">🍅</span>
-                    <span class="hidden md:inline">POMIDOR</span>
-                </button>
-                <button onclick="selectWeapon('powerbank')" id="btn-powerbank" class="ammo-btn rounded-lg px-2.5 py-1.5 sm:px-3.5 sm:py-2 border border-white/20 flex items-center gap-1.5 text-xs sm:text-sm font-bold">
-                    <span class="text-lg sm:text-xl">🔋</span>
-                    <span class="hidden md:inline">POWERBANK</span>
-                </button>
-            </div>
-
-            <!-- Prawy górny róg: Panel sterowania muzyką + Wgrywanie zdjęcia/MP3 -->
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="neon-box rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-2">
-                    <button onclick="toggleMuteMusic()" id="muteBtn" title="Wycisz / Włącz muzykę" class="text-base sm:text-lg hover:scale-110 transition cursor-pointer">
-                        🔊
-                    </button>
-                    <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.45" class="neon-slider w-16 sm:w-24" title="Głośność muzyki w tle">
+            <!-- Pasek Wkurzenia -->
+            <div class="glass-panel rounded-2xl px-4 py-2 flex-1 min-w-[210px] max-w-md">
+                <div class="flex justify-between items-center text-xs font-extrabold mb-1">
+                    <span id="shameLabel" class="text-pink-400 tracking-wide">WKURZENIE MITOMANA</span>
+                    <span id="shamePercent" class="text-white">0%</span>
+                </div>
+                <div class="w-full h-3 bg-black/60 rounded-full overflow-hidden border border-white/10">
+                    <div id="shameBar" class="h-full w-0 bg-gradient-to-r from-cyan-400 via-pink-500 to-amber-500 transition-all duration-150"></div>
                 </div>
             </div>
-        </div>
 
-        <!-- Pasek Wkurzenia Mitomana -->
-        <div class="max-w-md w-full mx-auto neon-box rounded-full p-1 px-3 flex items-center gap-2">
-            <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-pink-400 whitespace-nowrap">Wkurzenie Mitomana:</span>
-            <div class="w-full bg-black/60 h-2.5 rounded-full overflow-hidden border border-white/10">
-                <div id="shameBar" class="h-full bg-gradient-to-r from-cyan-400 via-pink-500 to-yellow-400 transition-all duration-300" style="width: 0%;"></div>
+            <!-- Przyciski akcji -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <button onclick="toggleRecordsModal(true)" class="glass-panel hover:border-amber-400/70 text-amber-300 font-bold text-xs sm:text-sm px-3 py-2.5 rounded-xl transition cursor-pointer">
+                    🏆 REKORDY
+                </button>
+                <button id="muteBtn" onclick="toggleMute()" class="glass-panel hover:border-cyan-400/70 text-white font-bold text-xs sm:text-sm px-3 py-2.5 rounded-xl transition cursor-pointer">
+                    🔊 DŹWIĘK
+                </button>
+                <button onclick="backToMenu()" class="glass-panel hover:border-pink-500/70 text-pink-300 font-bold text-xs sm:text-sm px-3 py-2.5 rounded-xl transition cursor-pointer">
+                    ↩ BROŃ
+                </button>
             </div>
-            <span id="shamePercent" class="text-xs font-bold text-yellow-300 w-9 text-right">0%</span>
         </div>
     </div>
 
-    <!-- Podpowiedź sterowania na dole ekranu -->
-    <div id="controlsHint" class="hidden fixed bottom-2 left-0 right-0 z-10 text-center pointer-events-none">
-        <span class="inline-block bg-black/60 border border-cyan-500/30 rounded-full px-4 py-1 text-xs sm:text-sm text-cyan-200/90 backdrop-blur-sm">
-            🎯 Złap pocisk w procy, naciągnij w dół i puść, aby trafić Mitomana!
-        </span>
-    </div>
-
-    <!-- EKRAN STARTOWY (Modal wyboru broni) -->
-    <div id="startModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070412]/95 cyber-grid-bg overflow-y-auto">
-        <div class="max-w-4xl w-full my-auto flex flex-col items-center text-center">
-            
-            <div class="inline-block px-4 py-1 mb-3 rounded-full border border-pink-500/50 bg-pink-500/10 text-pink-300 text-xs sm:text-sm font-bold tracking-widest uppercase">
-                CYBER SLINGSHOT EDITION • MUZYKA & EFEKTY
+    <!-- EKRAN POWITALNY / WYBÓR AMUNICJI -->
+    <div id="startModal" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+        <div class="glass-panel rounded-3xl p-6 sm:p-8 max-w-xl w-full text-center relative overflow-hidden">
+            <div class="inline-block px-3 py-1 rounded-full bg-pink-500/20 border border-pink-500/40 text-pink-300 text-xs font-extrabold tracking-widest uppercase mb-3">
+                ARCADE EDITION • BOSS MODE
             </div>
-
-            <h1 class="font-comic text-4xl sm:text-6xl md:text-7xl text-white neon-text-pink leading-tight mb-2">
-                WYBIERZ CZYM CHCESZ<br>
-                <span class="text-cyan-400 neon-text-cyan">OBRZUCIĆ MITOMANA</span>
+            <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-purple-300 to-cyan-400 mb-2">
+                OBRZUĆ MITOMANA
             </h1>
-
-            <p class="text-gray-300 text-sm sm:text-base max-w-xl mb-5 sm:mb-6">
-                Kliknij amunicję, aby odpalić muzykę w tle, złap za procę i celuj w uciekającego Mitomana!
+            <p class="text-sm sm:text-base text-gray-300 mb-6">
+                Naciągnij procę, wyceluj i sprawdź, ile wytrzyma! Przy <b>100% wkurzenia</b> zamienia się w wielką kupę 💩 i atakuje z góry — unikaj jej <b>strzałkami ⬅️ ➡️</b> (lub A/D)!
             </p>
 
-            <!-- Trzy karty wyboru broni -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 w-full">
-                
-                <!-- Karta 1: GÓWNO -->
-                <div onclick="startGameWithWeapon('poop')" class="weapon-card rounded-2xl p-5 sm:p-6 flex flex-col items-center text-center relative overflow-hidden group">
-                    <div class="absolute -top-10 -right-10 w-28 h-28 bg-amber-700/20 rounded-full blur-xl group-hover:bg-amber-600/35 transition"></div>
-                    <div class="text-6xl sm:text-7xl mb-3 transform group-hover:scale-110 group-hover:rotate-6 transition">💩</div>
-                    <h2 class="font-comic text-3xl text-amber-400 tracking-wider mb-2">GÓWNO</h2>
-                    <p class="text-xs sm:text-sm text-gray-300 leading-relaxed mb-4">
-                        Klasyczny pocisk biologiczny. Trafienie wyzwala <span class="text-amber-300 font-bold">potężny dźwięk pierda</span> i brązowy rozbryzg.
-                    </p>
-                    <span class="mt-auto inline-block px-4 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold uppercase tracking-wider group-hover:bg-amber-500 group-hover:text-black transition">
-                        WYBIERZ GÓWNO
-                    </span>
-                </div>
+            <!-- Wybór amunicji -->
+            <div class="text-xs font-extrabold uppercase tracking-wider text-cyan-300 mb-3">
+                Wybierz amunicję, aby rozpocząć:
+            </div>
+            <div class="grid grid-cols-3 gap-3 mb-6">
+                <button onclick="startGame('poop')" class="weapon-btn bg-amber-950/70 hover:bg-amber-900/80 border-2 border-amber-500/50 hover:border-amber-400 rounded-2xl p-3 sm:p-4 flex flex-col items-center cursor-pointer">
+                    <span class="text-3xl sm:text-4xl mb-1.5">💩</span>
+                    <span class="font-black text-xs sm:text-sm text-amber-200">GÓWNO</span>
+                    <span class="text-[10px] text-amber-400/90 mt-0.5">+150 pkt • Duży rozprysk</span>
+                </button>
 
-                <!-- Karta 2: POMIDORY -->
-                <div onclick="startGameWithWeapon('tomato')" class="weapon-card rounded-2xl p-5 sm:p-6 flex flex-col items-center text-center relative overflow-hidden group">
-                    <div class="absolute -top-10 -right-10 w-28 h-28 bg-red-600/20 rounded-full blur-xl group-hover:bg-red-500/35 transition"></div>
-                    <div class="text-6xl sm:text-7xl mb-3 transform group-hover:scale-110 group-hover:-rotate-6 transition">🍅</div>
-                    <h2 class="font-comic text-3xl text-red-500 tracking-wider mb-2">POMIDORY</h2>
-                    <p class="text-xs sm:text-sm text-gray-300 leading-relaxed mb-4">
-                        Świeże, soczyste warzywo. Trafienie wywołuje <span class="text-red-400 font-bold">głośny, bolesny męski jęk</span> i czerwony kleks.
-                    </p>
-                    <span class="mt-auto inline-block px-4 py-1.5 rounded-lg bg-red-500/20 border border-red-400/50 text-red-300 text-xs font-bold uppercase tracking-wider group-hover:bg-red-500 group-hover:text-white transition">
-                        WYBIERZ POMIDORY
-                    </span>
-                </div>
+                <button onclick="startGame('tomato')" class="weapon-btn bg-rose-950/70 hover:bg-rose-900/80 border-2 border-rose-500/50 hover:border-rose-400 rounded-2xl p-3 sm:p-4 flex flex-col items-center cursor-pointer">
+                    <span class="text-3xl sm:text-4xl mb-1.5">🍅</span>
+                    <span class="font-black text-xs sm:text-sm text-rose-200">POMIDORY</span>
+                    <span class="text-[10px] text-rose-400/90 mt-0.5">+100 pkt • Szybki lot</span>
+                </button>
 
-                <!-- Karta 3: POWERBANKI -->
-                <div onclick="startGameWithWeapon('powerbank')" class="weapon-card rounded-2xl p-5 sm:p-6 flex flex-col items-center text-center relative overflow-hidden group">
-                    <div class="absolute -top-10 -right-10 w-28 h-28 bg-cyan-500/20 rounded-full blur-xl group-hover:bg-cyan-400/35 transition"></div>
-                    <div class="text-6xl sm:text-7xl mb-3 transform group-hover:scale-110 group-hover:rotate-6 transition">🔋</div>
-                    <h2 class="font-comic text-3xl text-cyan-400 tracking-wider mb-2">POWERBANKI</h2>
-                    <p class="text-xs sm:text-sm text-gray-300 leading-relaxed mb-4">
-                        Ciężki sprzęt wysokiego napięcia. Trafienie <span class="text-cyan-300 font-bold">razi piorunem z hukiem grzmotu</span> i błyskiem.
-                    </p>
-                    <span class="mt-auto inline-block px-4 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 text-xs font-bold uppercase tracking-wider group-hover:bg-cyan-400 group-hover:text-black transition">
-                        WYBIERZ POWERBANKI
-                    </span>
-                </div>
+                <button onclick="startGame('powerbank')" class="weapon-btn bg-cyan-950/70 hover:bg-cyan-900/80 border-2 border-cyan-500/50 hover:border-cyan-400 rounded-2xl p-3 sm:p-4 flex flex-col items-center cursor-pointer">
+                    <span class="text-3xl sm:text-4xl mb-1.5">🔋</span>
+                    <span class="font-black text-xs sm:text-sm text-cyan-200">POWERBANKI</span>
+                    <span class="text-[10px] text-cyan-400/90 mt-0.5">+250 pkt • Krytyk</span>
+                </button>
+            </div>
 
+            <!-- Status załadowanych plików lokalnych + przycisk rekordów -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-white/10 text-xs">
+                <div class="flex flex-col text-left gap-1">
+                    <span id="photoStatus" class="text-gray-400">🖼️ Zdjęcie: sprawdzanie...</span>
+                    <span id="musicStatus" class="text-gray-400">🎵 Muzyka: sprawdzanie...</span>
+                </div>
+                <button onclick="toggleRecordsModal(true)" class="bg-white/10 hover:bg-white/20 border border-amber-400/40 text-amber-300 font-extrabold px-4 py-2.5 rounded-xl transition cursor-pointer">
+                    🏆 TABELA REKORDÓW
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TABELI REKORDÓW -->
+    <div id="recordsModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="glass-panel rounded-3xl p-6 sm:p-7 max-w-md w-full text-center">
+            <div class="text-3xl mb-1">🏆</div>
+            <h2 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-pink-400 mb-1">
+                TABELA REKORDÓW
+            </h2>
+            <div id="rankBadge" class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black uppercase tracking-wider mb-5">
+                RANGA: NOWICJUSZ
+            </div>
+
+            <div class="space-y-2.5 text-left mb-6">
+                <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex justify-between items-center">
+                    <span class="text-sm font-bold text-gray-200">👑 Najwyższy wynik:</span>
+                    <span id="recHighScore" class="text-lg font-black text-cyan-300">0 pkt</span>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex justify-between items-center">
+                    <span class="text-sm font-bold text-pink-300">😵 Strzały w krzywą mordę:</span>
+                    <span id="recHeadHits" class="text-lg font-black text-white">0</span>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex justify-between items-center">
+                    <span class="text-sm font-bold text-purple-300">🎯 Strzały w pępuszek:</span>
+                    <span id="recBellyHits" class="text-lg font-black text-white">0</span>
+                </div>
+                <div class="bg-white/5 border border-amber-500/30 rounded-xl p-3 flex justify-between items-center">
+                    <span class="text-sm font-bold text-amber-300">🍑 Strzały prosto w dupę:</span>
+                    <span id="recAssHits" class="text-lg font-black text-amber-300">0</span>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="resetRecords()" class="flex-1 bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">
+                    🗑️ RESETUJ WYNIKI
+                </button>
+                <button onclick="toggleRecordsModal(false)" class="flex-1 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-black py-2.5 rounded-xl text-sm transition cursor-pointer">
+                    ZAMKNIJ
+                </button>
             </div>
         </div>
     </div>
 
     <script>
-        /**
-         * ============================================================================
-         * 1. SYNTEZATOR DŹWIĘKU WEB AUDIO API + SILNIK MUZYKI W TLE Z DUCKINGIEM
-         * ============================================================================
-         */
-        class SoundFX {
-            constructor() {
-                this.ctx = null;
-                this.musicPlaying = false;
-                this.isMuted = false;
-                this.baseMusicVolume = 0.45;
-                this.hasCustomAudioFile = false;
-                this.rockLoopTimer = null;
-                this.rockStep = 0;
-                this.duckTimeout = null;
-                this.musicGainNode = null;
+        // ==========================================
+        // 1. GLOBALNE REKORDY I FUNKCJE INTERFEJSU
+        // ==========================================
+        const STORAGE_KEY = 'mitoman_arcade_records_v1';
+        let records = {
+            highScore: 0,
+            headHits: 0,
+            bellyHits: 0,
+            assHits: 0
+        };
+
+        try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                records = { ...records, ...JSON.parse(saved) };
             }
+        } catch (e) {}
+
+        window.saveRecords = function() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            } catch (e) {}
+            window.updateRecordsUI();
+        };
+
+        window.updateRecordsUI = function() {
+            const hs = document.getElementById('recHighScore');
+            const hh = document.getElementById('recHeadHits');
+            const bh = document.getElementById('recBellyHits');
+            const ah = document.getElementById('recAssHits');
+            const rb = document.getElementById('rankBadge');
+
+            if (hs) hs.textContent = records.highScore + ' pkt';
+            if (hh) hh.textContent = records.headHits;
+            if (bh) bh.textContent = records.bellyHits;
+            if (ah) ah.textContent = records.assHits;
+
+            if (rb) {
+                if (records.assHits >= 10 || records.highScore >= 3000) {
+                    rb.textContent = '👑 GŁÓWNY POGROMCA MITOMANA';
+                } else if (records.assHits >= 3 || records.highScore >= 1000) {
+                    rb.textContent = '🔥 ŁOWCA KŁAMSTW';
+                } else {
+                    rb.textContent = '🎯 AMATOR PROPY';
+                }
+            }
+        };
+
+        window.toggleRecordsModal = function(show) {
+            window.updateRecordsUI();
+            const modal = document.getElementById('recordsModal');
+            if (modal) {
+                if (show) modal.classList.remove('hidden');
+                else modal.classList.add('hidden');
+            }
+        };
+
+        window.resetRecords = function() {
+            records = { highScore: 0, headHits: 0, bellyHits: 0, assHits: 0 };
+            window.saveRecords();
+        };
+
+        // ==========================================
+        // 2. SYSTEM DŹWIĘKU I MUZYKI MP3
+        // ==========================================
+        let gameStarted = false;
+
+        const SoundFX = {
+            ctx: null,
+            isMuted: false,
+            masterVolume: 0.65,
+            bgAudio: null,
+            useExternalTrack: false,
+            synthInterval: null,
 
             init() {
                 if (!this.ctx) {
                     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    this.ctx = new AudioCtx();
-                }
-                if (!this.musicGainNode && this.ctx) {
-                    this.musicGainNode = this.ctx.createGain();
-                    this.musicGainNode.gain.setValueAtTime(this.baseMusicVolume, this.ctx.currentTime);
-                    this.musicGainNode.connect(this.ctx.destination);
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
                 }
                 if (this.ctx && this.ctx.state === 'suspended') {
                     this.ctx.resume().catch(() => {});
                 }
-            }
+            },
 
-            startBackgroundMusic() {
-                this.init();
-                this.musicPlaying = true;
-                const bgAudio = document.getElementById('bgMusic');
-
-                const playSynthFallback = () => {
-                    this.hasCustomAudioFile = false;
-                    this.startBuiltInMetalLoop();
-                };
-
-                const tryPlayAudioElement = () => {
-                    if (!bgAudio || !bgAudio.getAttribute('src')) {
-                        playSynthFallback();
-                        return;
-                    }
-
-                    bgAudio.volume = this.isMuted ? 0 : this.baseMusicVolume;
-                    bgAudio.muted = this.isMuted;
-
-                    try {
-                        bgAudio.load();
-                    } catch (e) {}
-
-                    const playPromise = bgAudio.play();
-                    if (playPromise && typeof playPromise.then === 'function') {
-                        playPromise.then(() => {
-                            this.hasCustomAudioFile = true;
-                            if (this.rockLoopTimer) {
-                                clearInterval(this.rockLoopTimer);
-                                this.rockLoopTimer = null;
-                            }
-                        }).catch(() => {
-                            // Gdy przeglądarka blokuje lokalny plik MP3 (np. przez politykę file://), odpalamy syntezator
-                            playSynthFallback();
-                        });
-                    } else {
-                        this.hasCustomAudioFile = true;
-                    }
-                };
-
-                tryPlayAudioElement();
-            }
-
-            duckMusic() {
-                if (this.isMuted) return;
-                const bgAudio = document.getElementById('bgMusic');
-                const duckedVol = Math.max(0.06, this.baseMusicVolume * 0.22);
-
-                if (this.hasCustomAudioFile && bgAudio && !bgAudio.paused) {
-                    bgAudio.volume = duckedVol;
-                }
-                if (this.musicGainNode && this.ctx) {
-                    this.musicGainNode.gain.cancelScheduledValues(this.ctx.currentTime);
-                    this.musicGainNode.gain.setTargetAtTime(duckedVol, this.ctx.currentTime, 0.03);
-                }
-
-                clearTimeout(this.duckTimeout);
-                this.duckTimeout = setTimeout(() => {
-                    const targetVol = this.isMuted ? 0 : this.baseMusicVolume;
-                    if (this.hasCustomAudioFile && bgAudio) {
-                        bgAudio.volume = targetVol;
-                    }
-                    if (this.musicGainNode && this.ctx) {
-                        this.musicGainNode.gain.setTargetAtTime(targetVol, this.ctx.currentTime, 0.08);
-                    }
-                }, 600);
-            }
-
-            setMusicVolume(val) {
-                this.baseMusicVolume = parseFloat(val);
-                const bgAudio = document.getElementById('bgMusic');
-                const effectiveVol = this.isMuted ? 0 : this.baseMusicVolume;
-                if (bgAudio) {
-                    bgAudio.volume = effectiveVol;
-                    bgAudio.muted = this.isMuted;
-                }
-                if (this.musicGainNode && this.ctx) {
-                    this.musicGainNode.gain.setValueAtTime(effectiveVol, this.ctx.currentTime);
-                }
-            }
-
-            toggleMute() {
-                this.isMuted = !this.isMuted;
-                this.setMusicVolume(this.baseMusicVolume);
-                const bgAudio = document.getElementById('bgMusic');
-                if (!this.isMuted && this.musicPlaying && this.hasCustomAudioFile && bgAudio && bgAudio.paused) {
-                    bgAudio.play().catch(() => {});
-                }
-                return this.isMuted;
-            }
-
-            startBuiltInMetalLoop() {
-                if (this.rockLoopTimer) return;
-                this.init();
-                const riffNotes = [
-                    82.41, 82.41, 87.31, 82.41, 98.00, 82.41, 110.00, 103.83,
-                    82.41, 82.41, 87.31, 82.41, 123.47, 110.00, 98.00, 87.31
+            loadDefaultBackgroundMusic() {
+                const statusEl = document.getElementById('musicStatus');
+                const candidatePaths = [
+                    'Nieślubny syn mamona_2.mp3.mp3',
+                    './Nieślubny syn mamona_2.mp3.mp3',
+                    encodeURI('Nieślubny syn mamona_2.mp3.mp3'),
+                    'Nieślubny syn mamona_2.mp3',
+                    './Nieślubny syn mamona_2.mp3',
+                    encodeURI('Nieślubny syn mamona_2.mp3'),
+                    'Nieślubny syn mamona.mp3',
+                    encodeURI('Nieślubny syn mamona.mp3')
                 ];
 
-                const playStep = () => {
-                    if (!this.musicPlaying || this.hasCustomAudioFile) return;
-                    if (!this.ctx) this.init();
-                    if (this.ctx && !this.isMuted && this.baseMusicVolume > 0.01) {
-                        try {
-                            const targetNode = this.musicGainNode || this.ctx.destination;
-                            const now = this.ctx.currentTime;
-                            const step = this.rockStep % riffNotes.length;
-                            const freq = riffNotes[step];
+                const audio = document.getElementById('bgMusic') || new Audio();
+                audio.loop = true;
+                audio.preload = 'auto';
+                audio.volume = this.isMuted ? 0 : this.masterVolume;
 
-                            const osc = this.ctx.createOscillator();
-                            const shaper = this.ctx.createWaveShaper();
-                            const filter = this.ctx.createBiquadFilter();
-                            const stepGain = this.ctx.createGain();
-
-                            osc.type = 'sawtooth';
-                            osc.frequency.setValueAtTime(freq, now);
-
-                            const curve = new Float32Array(256);
-                            for (let i = 0; i < 256; i++) {
-                                const x = (i * 2) / 256 - 1;
-                                curve[i] = Math.tanh(x * 3.5);
-                            }
-                            shaper.curve = curve;
-
-                            filter.type = 'lowpass';
-                            filter.frequency.setValueAtTime(950, now);
-
-                            stepGain.gain.setValueAtTime(0.22, now);
-                            stepGain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
-
-                            osc.connect(shaper);
-                            shaper.connect(filter);
-                            filter.connect(stepGain);
-                            stepGain.connect(targetNode);
-
-                            osc.start(now);
-                            osc.stop(now + 0.17);
-
-                            if (step % 2 === 0) {
-                                const kick = this.ctx.createOscillator();
-                                const kGain = this.ctx.createGain();
-                                kick.type = 'sine';
-                                kick.frequency.setValueAtTime(130, now);
-                                kick.frequency.exponentialRampToValueAtTime(38, now + 0.11);
-                                kGain.gain.setValueAtTime(0.35, now);
-                                kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-                                kick.connect(kGain);
-                                kGain.connect(targetNode);
-                                kick.start(now);
-                                kick.stop(now + 0.12);
-                            }
-                        } catch (err) {}
+                let idx = 0;
+                const tryNextPath = () => {
+                    if (idx >= candidatePaths.length) {
+                        this.useExternalTrack = false;
+                        if (statusEl) {
+                            statusEl.textContent = '🎵 Muzyka: tryb syntezatora (brak MP3 w folderze)';
+                            statusEl.className = 'text-amber-300';
+                        }
+                        return;
                     }
-                    this.rockStep++;
+                    audio.src = candidatePaths[idx++];
+                    audio.load();
                 };
 
-                playStep();
-                this.rockLoopTimer = setInterval(playStep, 175);
-            }
+                audio.addEventListener('canplay', () => {
+                    this.bgAudio = audio;
+                    this.useExternalTrack = true;
+                    if (statusEl) {
+                        statusEl.textContent = '🎵 Muzyka MP3: GOTOWA';
+                        statusEl.className = 'text-emerald-400 font-bold';
+                    }
+                    if (gameStarted && !this.isMuted && audio.paused) {
+                        audio.play().catch(() => {});
+                    }
+                });
 
-            playStretch(power) {
+                audio.addEventListener('error', () => {
+                    if (!this.useExternalTrack) {
+                        tryNextPath();
+                    }
+                });
+
+                tryNextPath();
+            },
+
+            startBackgroundMusic() {
+                if (this.isMuted) return;
+                this.init();
+
+                const audioEl = this.bgAudio || document.getElementById('bgMusic');
+                if (audioEl && audioEl.src) {
+                    audioEl.volume = this.masterVolume;
+                    const playPromise = audioEl.play();
+                    if (playPromise !== undefined) {
+                        playPromise.then(() => {
+                            this.bgAudio = audioEl;
+                            this.useExternalTrack = true;
+                            this.stopSynthMusic();
+                        }).catch(() => {
+                            this.startSynthMusic();
+                        });
+                    }
+                    return;
+                }
+                this.startSynthMusic();
+            },
+
+            startSynthMusic() {
+                if (this.synthInterval || this.isMuted) return;
+                this.init();
+                const notes = [110, 110, 130.81, 146.83, 110, 164.81, 146.83, 130.81];
+                let step = 0;
+                this.synthInterval = setInterval(() => {
+                    if (this.isMuted || !gameStarted || (this.bgAudio && !this.bgAudio.paused)) return;
+                    if (!this.ctx) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.value = notes[step % notes.length];
+                    gain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.18);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.19);
+                    step++;
+                }, 220);
+            },
+
+            stopSynthMusic() {
+                if (this.synthInterval) {
+                    clearInterval(this.synthInterval);
+                    this.synthInterval = null;
+                }
+            },
+
+            playShoot() {
+                if (this.isMuted) return;
+                this.init();
                 if (!this.ctx) return;
-                const now = this.ctx.currentTime;
                 const osc = this.ctx.createOscillator();
                 const gain = this.ctx.createGain();
                 osc.type = 'triangle';
-                osc.frequency.setValueAtTime(120 + power * 180, now);
-                osc.frequency.exponentialRampToValueAtTime(180 + power * 240, now + 0.06);
-                gain.gain.setValueAtTime(0.06, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                osc.frequency.setValueAtTime(340, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(110, this.ctx.currentTime + 0.14);
+                gain.gain.setValueAtTime(0.22, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
                 osc.connect(gain);
                 gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.06);
-            }
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.16);
+            },
 
-            playLaunch() {
+            playHit(type) {
+                if (this.isMuted) return;
+                this.init();
                 if (!this.ctx) return;
-                const now = this.ctx.currentTime;
                 const osc = this.ctx.createOscillator();
                 const gain = this.ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(320, now);
-                osc.frequency.exponentialRampToValueAtTime(750, now + 0.12);
-                osc.frequency.exponentialRampToValueAtTime(190, now + 0.28);
-
-                gain.gain.setValueAtTime(0.24, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-
+                if (type === 'powerbank') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(520, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(90, this.ctx.currentTime + 0.22);
+                } else if (type === 'poop') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(55, this.ctx.currentTime + 0.25);
+                } else {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(240, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(75, this.ctx.currentTime + 0.18);
+                }
+                gain.gain.setValueAtTime(0.28, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.25);
                 osc.connect(gain);
                 gain.connect(this.ctx.destination);
-                osc.start(now);
-                osc.stop(now + 0.28);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.26);
             }
+        };
 
-            playFart() {
-                if (!this.ctx) return;
-                this.duckMusic();
-                const now = this.ctx.currentTime;
-                const duration = 0.72 + Math.random() * 0.25;
-
-                const osc = this.ctx.createOscillator();
-                osc.type = 'sawtooth';
-                const baseFreq = 62 + Math.random() * 18;
-                osc.frequency.setValueAtTime(baseFreq, now);
-                osc.frequency.linearRampToValueAtTime(baseFreq * 1.28, now + duration * 0.18);
-                osc.frequency.exponentialRampToValueAtTime(32, now + duration);
-
-                const lfo = this.ctx.createOscillator();
-                const lfoGain = this.ctx.createGain();
-                lfo.type = 'sine';
-                lfo.frequency.setValueAtTime(30, now);
-                lfo.frequency.linearRampToValueAtTime(13, now + duration);
-                lfoGain.gain.setValueAtTime(25, now);
-
-                lfo.connect(lfoGain);
-                lfoGain.connect(osc.frequency);
-
-                const filter = this.ctx.createBiquadFilter();
-                filter.type = 'lowpass';
-                filter.frequency.setValueAtTime(460, now);
-                filter.Q.setValueAtTime(7, now);
-
-                const gain = this.ctx.createGain();
-                gain.gain.setValueAtTime(0.01, now);
-                gain.gain.linearRampToValueAtTime(0.75, now + 0.04);
-                gain.gain.setValueAtTime(0.62, now + duration * 0.68);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-                osc.connect(filter);
-                filter.connect(gain);
-                gain.connect(this.ctx.destination);
-
-                osc.start(now);
-                lfo.start(now);
-                osc.stop(now + duration);
-                lfo.stop(now + duration);
+        window.toggleMute = function() {
+            SoundFX.isMuted = !SoundFX.isMuted;
+            const btn = document.getElementById('muteBtn');
+            if (btn) btn.textContent = SoundFX.isMuted ? '🔇 WYĆWICZONE' : '🔊 DŹWIĘK';
+            if (SoundFX.bgAudio) {
+                SoundFX.bgAudio.volume = SoundFX.isMuted ? 0 : SoundFX.masterVolume;
+                if (SoundFX.isMuted) SoundFX.bgAudio.pause();
+                else if (gameStarted) SoundFX.bgAudio.play().catch(() => {});
             }
+        };
 
-            playTomatoGroan() {
-                if (!this.ctx) return;
-                this.duckMusic();
-                const now = this.ctx.currentTime;
-
-                const bufferSize = this.ctx.sampleRate * 0.22;
-                const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-                const output = noiseBuffer.getChannelData(0);
-                for (let i = 0; i < bufferSize; i++) {
-                    output[i] = Math.random() * 2 - 1;
-                }
-                const whiteNoise = this.ctx.createBufferSource();
-                whiteNoise.buffer = noiseBuffer;
-
-                const splatFilter = this.ctx.createBiquadFilter();
-                splatFilter.type = 'bandpass';
-                splatFilter.frequency.setValueAtTime(850, now);
-                splatFilter.frequency.exponentialRampToValueAtTime(220, now + 0.2);
-
-                const splatGain = this.ctx.createGain();
-                splatGain.gain.setValueAtTime(0.55, now);
-                splatGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-
-                whiteNoise.connect(splatFilter);
-                splatFilter.connect(splatGain);
-                splatGain.connect(this.ctx.destination);
-                whiteNoise.start(now);
-
-                const groanDuration = 0.78;
-                const osc1 = this.ctx.createOscillator();
-                const osc2 = this.ctx.createOscillator();
-                osc1.type = 'sawtooth';
-                osc2.type = 'sawtooth';
-
-                const startPitch = 165 + Math.random() * 20;
-                osc1.frequency.setValueAtTime(startPitch, now + 0.04);
-                osc1.frequency.linearRampToValueAtTime(startPitch * 1.18, now + 0.14);
-                osc1.frequency.exponentialRampToValueAtTime(82, now + groanDuration);
-
-                osc2.frequency.setValueAtTime(startPitch * 0.5, now + 0.04);
-                osc2.frequency.exponentialRampToValueAtTime(41, now + groanDuration);
-
-                const formant1 = this.ctx.createBiquadFilter();
-                formant1.type = 'bandpass';
-                formant1.frequency.setValueAtTime(680, now + 0.04);
-                formant1.frequency.linearRampToValueAtTime(360, now + groanDuration);
-                formant1.Q.setValueAtTime(5.0, now);
-
-                const formant2 = this.ctx.createBiquadFilter();
-                formant2.type = 'bandpass';
-                formant2.frequency.setValueAtTime(1150, now + 0.04);
-                formant2.frequency.linearRampToValueAtTime(750, now + groanDuration);
-                formant2.Q.setValueAtTime(4.0, now);
-
-                const groanGain = this.ctx.createGain();
-                groanGain.gain.setValueAtTime(0.001, now + 0.04);
-                groanGain.gain.linearRampToValueAtTime(0.75, now + 0.11);
-                groanGain.gain.exponentialRampToValueAtTime(0.001, now + groanDuration);
-
-                osc1.connect(formant1);
-                osc2.connect(formant1);
-                osc1.connect(formant2);
-                formant1.connect(groanGain);
-                formant2.connect(groanGain);
-                groanGain.connect(this.ctx.destination);
-
-                osc1.start(now + 0.04);
-                osc2.start(now + 0.04);
-                osc1.stop(now + groanDuration);
-                osc2.stop(now + groanDuration);
-            }
-
-            playThunder() {
-                if (!this.ctx) return;
-                this.duckMusic();
-                const now = this.ctx.currentTime;
-                const duration = 1.2;
-
-                const zapOsc = this.ctx.createOscillator();
-                zapOsc.type = 'square';
-                zapOsc.frequency.setValueAtTime(1600, now);
-                zapOsc.frequency.exponentialRampToValueAtTime(85, now + 0.18);
-
-                const zapGain = this.ctx.createGain();
-                zapGain.gain.setValueAtTime(0.55, now);
-                zapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-                zapOsc.connect(zapGain);
-                zapGain.connect(this.ctx.destination);
-                zapOsc.start(now);
-                zapOsc.stop(now + 0.18);
-
-                const bufferSize = this.ctx.sampleRate * duration;
-                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-                const data = buffer.getChannelData(0);
-                for (let i = 0; i < bufferSize; i++) {
-                    const env = Math.exp(-i / (this.ctx.sampleRate * 0.38));
-                    data[i] = (Math.random() * 2 - 1) * env;
-                }
-
-                const noise = this.ctx.createBufferSource();
-                noise.buffer = buffer;
-
-                const thunderFilter = this.ctx.createBiquadFilter();
-                thunderFilter.type = 'lowpass';
-                thunderFilter.frequency.setValueAtTime(1350, now);
-                thunderFilter.frequency.exponentialRampToValueAtTime(95, now + duration);
-
-                const thunderGain = this.ctx.createGain();
-                thunderGain.gain.setValueAtTime(0.95, now);
-                thunderGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-                noise.connect(thunderFilter);
-                thunderFilter.connect(thunderGain);
-                thunderGain.connect(this.ctx.destination);
-                noise.start(now);
-            }
-        }
-
-        const sfx = new SoundFX();
-
-        /**
-         * ============================================================================
-         * 2. ZMIENNE STANU GRY I KONFIGURACJA CANVASU
-         * ============================================================================
-         */
+        // ==========================================
+        // 3. SILNIK GRY I PŁÓTNO CANVAS
+        // ==========================================
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
-
         let width = window.innerWidth;
         let height = window.innerHeight;
 
-        let gameStarted = false;
-        let currentWeapon = 'poop';
-        let score = 0;
-        let combo = 1;
-        let shameLevel = 0;
-
-        let shakeTime = 0;
-        let shakeIntensity = 0;
-        let flashAlpha = 0;
-        let flashColor = '#ffffff';
-
-        let customTargetImage = null;
-        let targetCropRect = { sx: 0.08, sy: 0.03, sw: 0.56, sh: 0.44 };
-        let isDefaultPhoto = true;
-
-        function loadDefaultMitomanPhoto() {
-            const img = new Image();
-            img.onload = function () {
-                customTargetImage = img;
-                isDefaultPhoto = true;
-            };
-            img.onerror = function () {
-                customTargetImage = null;
-            };
-            img.src = 'd7be510d-ce5d-4ec4-b269-c5058b45f8de.jpg';
-        }
-        loadDefaultMitomanPhoto();
-
-        function loadDefaultBackgroundMusic() {
-            const bgAudio = document.getElementById('bgMusic');
-            if (!bgAudio) return;
-
-            const candidateSources = [
-                encodeURI('./Nieślubny syn mamona_2.mp3'),
-                './Nieślubny syn mamona_2.mp3',
-                encodeURI('Nieślubny syn mamona_2.mp3'),
-                encodeURI('./Nieślubny syn mamona_2.mp3.mp3')
-            ];
-
-            let sourceIndex = 0;
-
-            const bindListeners = () => {
-                bgAudio.oncanplaythrough = () => {
-                    sfx.hasCustomAudioFile = true;
-                    if (sfx.musicPlaying && sfx.rockLoopTimer && bgAudio.paused) {
-                        bgAudio.play().then(() => {
-                            clearInterval(sfx.rockLoopTimer);
-                            sfx.rockLoopTimer = null;
-                        }).catch(() => {});
-                    }
-                };
-
-                bgAudio.onerror = () => {
-                    sourceIndex++;
-                    if (sourceIndex < candidateSources.length) {
-                        bgAudio.src = candidateSources[sourceIndex];
-                        try {
-                            bgAudio.load();
-                        } catch (e) {}
-                    } else {
-                        bgAudio.removeAttribute('src');
-                        sfx.hasCustomAudioFile = false;
-                    }
-                };
-            };
-
-            try {
-                bindListeners();
-                bgAudio.src = candidateSources[0];
-                bgAudio.load();
-            } catch (e) {
-                sfx.hasCustomAudioFile = false;
-            }
-        }
-        loadDefaultBackgroundMusic();
-
-        const mitomanQuotes = [
-            "Mam na to papiery!",
-            "Znam Elona Muska osobiście!",
-            "Byłem w komandosach!",
-            "Mam trzy Lambo w garażu!",
-            "To nie ja, to mój brat bliźniak!",
-            "Wczoraj leciałem na Marsa!",
-            "Zarobiłem milion w 5 minut!",
-            "Pudło! Nawet nie poczułem!"
-        ];
-
-        const target = {
-            x: width * 0.5,
-            y: height * 0.28,
-            radius: 62,
-            vx: 4.2,
-            vy: 1.8,
-            baseSpeed: 4.5,
-            angle: 0,
-            hitTimer: 0,
-            quote: "Mam na to papiery!",
-            quoteTimer: 180,
-            stains: []
-        };
-
-        const slingshot = {
-            x: width * 0.5,
-            y: height - 135,
-            forkWidth: 46,
-            forkHeight: 65,
-            maxPull: 135,
-            isDragging: false,
-            pullX: width * 0.5,
-            pullY: height - 135
-        };
-
-        let projectiles = [];
-        let particles = [];
-        let floatingTexts = [];
-        let lightnings = [];
-        let backgroundGridOffset = 0;
-
-        /**
-         * ============================================================================
-         * 3. RESPONSYWNOŚĆ, KONTROLA AUDIO ORAZ WGRYWANIE ZDJĘCIA I MUZYKI
-         * ============================================================================
-         */
         function resizeCanvas() {
             width = window.innerWidth;
             height = window.innerHeight;
             canvas.width = width;
             canvas.height = height;
-
-            target.radius = Math.max(48, Math.min(72, width * 0.072));
-            target.x = Math.min(Math.max(target.radius + 20, target.x), width - target.radius - 20);
-            target.y = Math.min(Math.max(125, target.y), height * 0.55);
-
-            slingshot.x = width * 0.5;
-            slingshot.y = height - (height < 650 ? 105 : 135);
-            if (!slingshot.isDragging) {
-                slingshot.pullX = slingshot.x;
-                slingshot.pullY = slingshot.y - 35;
+            if (slingshot) {
+                slingshot.y = height - 135;
+                if (!slingshot.isDragging) {
+                    slingshot.x = Math.min(Math.max(70, slingshot.x), width - 70);
+                    slingshot.dragX = slingshot.x;
+                    slingshot.dragY = slingshot.y;
+                }
             }
         }
 
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
+        let currentWeapon = 'poop';
+        let score = 0;
+        let combo = 1;
+        let shameLevel = 0;
+        let screenShake = 0;
 
-        document.getElementById('volumeSlider').addEventListener('input', function (e) {
-            sfx.setMusicVolume(e.target.value);
-            const muteBtn = document.getElementById('muteBtn');
-            if (parseFloat(e.target.value) === 0 || sfx.isMuted) {
-                muteBtn.textContent = '🔇';
-            } else {
-                muteBtn.textContent = '🔊';
-            }
-        });
+        const target = {
+            x: width / 2,
+            y: Math.max(175, height * 0.26),
+            vx: 3.2,
+            baseRadius: Math.min(82, Math.max(58, width * 0.085)),
+            radius: Math.min(82, Math.max(58, width * 0.085)),
+            wobble: 0,
+            hitTimer: 0,
+            quote: '',
+            quoteTimer: 0,
+            stains: [],
+            img: null,
+            imgLoaded: false,
+            bossMode: false,
+            bossTimer: 0,
+            bossAttackCooldown: 0
+        };
 
-        function toggleMuteMusic() {
-            const muted = sfx.toggleMute();
-            document.getElementById('muteBtn').textContent = muted ? '🔇' : '🔊';
-        }
+        // Automatyczne ładowanie zdjęcia z folderu
+        (function loadTargetPhoto() {
+            const statusEl = document.getElementById('photoStatus');
+            const photoCandidates = [
+                'd7be510d-ce5d-4ec4-b269-c5058b45f8de.jpg',
+                './d7be510d-ce5d-4ec4-b269-c5058b45f8de.jpg',
+                'd7be510d-ce5d-4ec4-b269-c5058b45f8de.jpg.jpg',
+                'd7be510d-ce5d-4ec4-b269-c5058b45f8de.png',
+                'd7be510d-ce5d-4ec4-b269-c5058b45f8de.jpeg',
+                'image_7370ae.jpg'
+            ];
+            let pIdx = 0;
+            const img = new Image();
+            img.onload = () => {
+                target.img = img;
+                target.imgLoaded = true;
+                if (statusEl) {
+                    statusEl.textContent = '🖼️ Zdjęcie celu: ZAŁADOWANE';
+                    statusEl.className = 'text-emerald-400 font-bold';
+                }
+            };
+            img.onerror = () => {
+                if (pIdx < photoCandidates.length) {
+                    img.src = photoCandidates[pIdx++];
+                } else {
+                    target.imgLoaded = false;
+                    if (statusEl) {
+                        statusEl.textContent = '🖼️ Zdjęcie: użyto awatara zastępczego';
+                        statusEl.className = 'text-amber-300';
+                    }
+                }
+            };
+            img.src = photoCandidates[pIdx++];
+        })();
 
-        /**
-         * ============================================================================
-         * 4. STEROWANIE INTERFEJSEM I WYBÓR BRONI
-         * ============================================================================
-         */
-        function startGameWithWeapon(weapon) {
-            sfx.init();
-            sfx.startBackgroundMusic();
-            selectWeapon(weapon);
+        const slingshot = {
+            x: width / 2,
+            y: height - 135,
+            isDragging: false,
+            dragX: width / 2,
+            dragY: height - 135,
+            maxPull: 135,
+            stunTimer: 0,
+            moveLeft: false,
+            moveRight: false,
+            speed: 10
+        };
+
+        const projectiles = [];
+        const bossProjectiles = [];
+        const particles = [];
+        const smokeParticles = [];
+        const floatingTexts = [];
+
+        const QUOTES = [
+            'MAM LAMBO W GARAŻU, SERIO!',
+            'TO NIE JA, TO KOLEGA!',
+            'ZARAZ ODDAJĘ TEN POWERBANK!',
+            'BYŁEM W JEDNOSTCE SPECJALNEJ!',
+            'MORTADELKA BYŁA CHRUPIĄCA!',
+            'NIE TAK MOCNO!',
+            'ZARAZ SIĘ ODKUJĘ!'
+        ];
+
+        const WEAPON_CONFIG = {
+            poop: { emoji: '💩', points: 150, shame: 16, speedMult: 0.21, color: '#854d0e', radius: 22 },
+            tomato: { emoji: '🍅', points: 100, shame: 12, speedMult: 0.26, color: '#e11d48', radius: 19 },
+            powerbank: { emoji: '🔋', points: 250, shame: 22, speedMult: 0.23, color: '#06b6d4', radius: 21 }
+        };
+
+        window.startGame = function(weapon) {
+            currentWeapon = weapon || 'poop';
+            gameStarted = true;
             document.getElementById('startModal').classList.add('hidden');
             document.getElementById('hud').classList.remove('hidden');
-            document.getElementById('controlsHint').classList.remove('hidden');
-            gameStarted = true;
-            resetProjectilePosition();
+            SoundFX.startBackgroundMusic();
+            updateHUD();
+        };
+
+        window.backToMenu = function() {
+            gameStarted = false;
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('startModal').classList.remove('hidden');
+        };
+
+        function updateHUD() {
+            document.getElementById('scoreVal').textContent = score;
+            document.getElementById('comboVal').textContent = 'x' + combo;
+            const pct = Math.min(100, Math.round(shameLevel));
+            document.getElementById('shamePercent').textContent = pct + '%';
+            document.getElementById('shameBar').style.width = pct + '%';
+            const label = document.getElementById('shameLabel');
+            if (target.bossMode) {
+                label.textContent = '💩 TRYB BOSSA! UNIKAJ STRZAŁKAMI ⬅️ ➡️';
+                label.className = 'text-amber-300 tracking-wide animate-pulse';
+            } else if (pct >= 75) {
+                label.textContent = '🔥 DYMI SIĘ Z NIEGO! ZARAZ WYBUCHNIE!';
+                label.className = 'text-orange-400 tracking-wide';
+            } else {
+                label.textContent = 'WKURZENIE MITOMANA';
+                label.className = 'text-pink-400 tracking-wide';
+            }
         }
 
-        function selectWeapon(weapon) {
-            currentWeapon = weapon;
-            ['poop', 'tomato', 'powerbank'].forEach(w => {
-                const btn = document.getElementById(`btn-${w}`);
-                if (btn) {
-                    if (w === weapon) btn.classList.add('active');
-                    else btn.classList.remove('active');
-                }
-            });
+        function spawnExplosion(x, y, color, count = 20) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 2 + Math.random() * 6;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    r: 3 + Math.random() * 5,
+                    color,
+                    life: 1
+                });
+            }
         }
 
-        function resetProjectilePosition() {
-            slingshot.isDragging = false;
-            slingshot.pullX = slingshot.x;
-            slingshot.pullY = slingshot.y - 38;
+        function addFloatingText(x, y, text, color = '#ffffff') {
+            floatingTexts.push({ x, y, text, color, life: 1 });
         }
 
-        /**
-         * ============================================================================
-         * 5. OBSŁUGA PROCY (MYSZ + DOTYK / TOUCH)
-         * ============================================================================
-         */
+        // ==========================================
+        // 4. STEROWANIE MYSZKĄ, DOTYKIEM I STRZAŁKAMI
+        // ==========================================
         function getPointerPos(e) {
             if (e.touches && e.touches.length > 0) {
                 return { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -845,755 +622,532 @@
         }
 
         function onPointerDown(e) {
-            if (!gameStarted) return;
-            sfx.init();
-            const bgAudio = document.getElementById('bgMusic');
-            if (sfx.musicPlaying && bgAudio && bgAudio.getAttribute('src') && bgAudio.paused) {
-                bgAudio.play().then(() => {
-                    sfx.hasCustomAudioFile = true;
-                    if (sfx.rockLoopTimer) {
-                        clearInterval(sfx.rockLoopTimer);
-                        sfx.rockLoopTimer = null;
-                    }
-                }).catch(() => {});
-            }
+            if (!gameStarted || slingshot.stunTimer > 0) return;
             const pos = getPointerPos(e);
-
-            const distToPocket = Math.hypot(pos.x - slingshot.pullX, pos.y - slingshot.pullY);
-            const distToBase = Math.hypot(pos.x - slingshot.x, pos.y - slingshot.y);
-
-            if (distToPocket < 95 || distToBase < 115) {
+            const dist = Math.hypot(pos.x - slingshot.x, pos.y - slingshot.y);
+            if (dist < 130 || pos.y > height * 0.55) {
                 slingshot.isDragging = true;
-                updateDragPosition(pos.x, pos.y);
+                slingshot.dragX = pos.x;
+                slingshot.dragY = pos.y;
+            }
+            if (SoundFX.bgAudio && SoundFX.bgAudio.paused && !SoundFX.isMuted) {
+                SoundFX.bgAudio.play().catch(() => {});
             }
         }
 
-        let lastStretchSound = 0;
         function onPointerMove(e) {
             if (!slingshot.isDragging) return;
-            if (e.cancelable) e.preventDefault();
             const pos = getPointerPos(e);
-            updateDragPosition(pos.x, pos.y);
-
-            const now = Date.now();
-            if (now - lastStretchSound > 85) {
-                const pullDist = Math.hypot(slingshot.pullX - slingshot.x, slingshot.pullY - (slingshot.y - 38));
-                sfx.playStretch(pullDist / slingshot.maxPull);
-                lastStretchSound = now;
-            }
-        }
-
-        function updateDragPosition(px, py) {
-            const anchorX = slingshot.x;
-            const anchorY = slingshot.y - 38;
-            let dx = px - anchorX;
-            let dy = py - anchorY;
+            let dx = pos.x - slingshot.x;
+            let dy = pos.y - slingshot.y;
             const dist = Math.hypot(dx, dy);
-
             if (dist > slingshot.maxPull) {
-                const angle = Math.atan2(dy, dx);
-                dx = Math.cos(angle) * slingshot.maxPull;
-                dy = Math.sin(angle) * slingshot.maxPull;
+                dx = (dx / dist) * slingshot.maxPull;
+                dy = (dy / dist) * slingshot.maxPull;
             }
-
-            slingshot.pullX = anchorX + dx;
-            slingshot.pullY = anchorY + dy;
+            slingshot.dragX = slingshot.x + dx;
+            slingshot.dragY = slingshot.y + dy;
         }
 
         function onPointerUp() {
             if (!slingshot.isDragging) return;
             slingshot.isDragging = false;
-
-            const anchorX = slingshot.x;
-            const anchorY = slingshot.y - 38;
-            const dx = anchorX - slingshot.pullX;
-            const dy = anchorY - slingshot.pullY;
+            const dx = slingshot.x - slingshot.dragX;
+            const dy = slingshot.y - slingshot.dragY;
             const pullDist = Math.hypot(dx, dy);
 
-            if (pullDist > 22) {
-                const powerMultiplier = 0.23;
+            if (pullDist > 18) {
+                const cfg = WEAPON_CONFIG[currentWeapon];
                 projectiles.push({
-                    x: slingshot.pullX,
-                    y: slingshot.pullY,
-                    vx: dx * powerMultiplier,
-                    vy: dy * powerMultiplier,
+                    x: slingshot.dragX,
+                    y: slingshot.dragY,
+                    vx: dx * cfg.speedMult,
+                    vy: dy * cfg.speedMult,
                     type: currentWeapon,
-                    rotation: 0,
-                    vRot: (Math.random() - 0.5) * 0.35,
-                    radius: 22,
-                    trail: []
+                    emoji: cfg.emoji,
+                    radius: cfg.radius,
+                    rotation: 0
                 });
-                sfx.playLaunch();
-            } else {
-                combo = 1;
-                updateHUD();
+                SoundFX.playShoot();
             }
-
-            resetProjectilePosition();
+            slingshot.dragX = slingshot.x;
+            slingshot.dragY = slingshot.y;
         }
 
         canvas.addEventListener('mousedown', onPointerDown);
         window.addEventListener('mousemove', onPointerMove);
         window.addEventListener('mouseup', onPointerUp);
 
-        canvas.addEventListener('touchstart', onPointerDown, { passive: false });
-        window.addEventListener('touchmove', onPointerMove, { passive: false });
+        canvas.addEventListener('touchstart', onPointerDown, { passive: true });
+        window.addEventListener('touchmove', onPointerMove, { passive: true });
         window.addEventListener('touchend', onPointerUp);
 
-        /**
-         * ============================================================================
-         * 6. LOGIKA TRAFIEŃ, EFEKTY SPECJALNE I CZĄSTECZKI
-         * ============================================================================
-         */
-        function triggerHit(proj) {
-            score++;
-            shameLevel = Math.min(100, shameLevel + 7);
-            target.hitTimer = 25;
-
-            const speedBoost = 1 + Math.min(1.4, score * 0.04);
-            const randomAngle = (Math.random() - 0.5) * Math.PI * 0.8;
-            const dirX = target.vx > 0 ? -1 : 1;
-            target.vx = dirX * target.baseSpeed * speedBoost * Math.cos(randomAngle * 0.3);
-            target.vy = (Math.random() - 0.5) * 5 * speedBoost;
-
-            target.quote = mitomanQuotes[Math.floor(Math.random() * mitomanQuotes.length)];
-            target.quoteTimer = 170;
-
-            const relX = Math.max(-target.radius * 0.65, Math.min(target.radius * 0.65, proj.x - target.x));
-            const relY = Math.max(-target.radius * 0.65, Math.min(target.radius * 0.65, proj.y - target.y));
-
-            if (proj.type === 'poop') {
-                sfx.playFart();
-                triggerShake(14, 18);
-                triggerFlash('rgba(139, 90, 43, 0.35)');
-                spawnFloatingText(target.x, target.y - target.radius - 15, "PIERD! 💩💨", "#d97706");
-
-                target.stains.push({
-                    rx: relX,
-                    ry: relY,
-                    size: 16 + Math.random() * 14,
-                    color: '#5c3a21'
-                });
-
-                for (let i = 0; i < 36; i++) {
-                    const angle = Math.random() * Math.PI * 2;
-                    const speed = 2 + Math.random() * 9;
-                    particles.push({
-                        x: proj.x,
-                        y: proj.y,
-                        vx: Math.cos(angle) * speed,
-                        vy: Math.sin(angle) * speed - 2,
-                        size: 5 + Math.random() * 9,
-                        color: i % 3 === 0 ? '#78350f' : (i % 3 === 1 ? '#451a03' : '#a3e635'),
-                        alpha: 1,
-                        decay: 0.018 + Math.random() * 0.015,
-                        gravity: 0.25,
-                        isSmoke: i % 4 === 0
-                    });
-                }
-
-            } else if (proj.type === 'tomato') {
-                sfx.playTomatoGroan();
-                triggerShake(12, 15);
-                triggerFlash('rgba(239, 68, 68, 0.35)');
-                spawnFloatingText(target.x, target.y - target.radius - 15, "UUUUGH! PLASK! 🍅", "#ff2a55");
-
-                target.stains.push({
-                    rx: relX,
-                    ry: relY,
-                    size: 18 + Math.random() * 15,
-                    color: '#dc2626'
-                });
-
-                for (let i = 0; i < 40; i++) {
-                    const angle = Math.random() * Math.PI * 2;
-                    const speed = 2.5 + Math.random() * 10;
-                    particles.push({
-                        x: proj.x,
-                        y: proj.y,
-                        vx: Math.cos(angle) * speed,
-                        vy: Math.sin(angle) * speed - 2,
-                        size: i % 5 === 0 ? 4 : 6 + Math.random() * 8,
-                        color: i % 5 === 0 ? '#fde047' : (i % 2 === 0 ? '#ef4444' : '#b91c1c'),
-                        alpha: 1,
-                        decay: 0.02 + Math.random() * 0.015,
-                        gravity: 0.3,
-                        isSmoke: false
-                    });
-                }
-
-            } else if (proj.type === 'powerbank') {
-                sfx.playThunder();
-                triggerShake(22, 24);
-                triggerFlash('rgba(0, 243, 255, 0.65)');
-                spawnFloatingText(target.x, target.y - target.radius - 20, "BZZZT! GRZMOT! ⚡🔋", "#00f3ff");
-
-                target.stains.push({
-                    rx: relX,
-                    ry: relY,
-                    size: 14 + Math.random() * 10,
-                    color: '#1e293b'
-                });
-
-                createLightningBolt(target.x + (Math.random() - 0.5) * 140, 0, target.x, target.y);
-                createLightningBolt(target.x + (Math.random() - 0.5) * 80, 0, target.x, target.y);
-
-                for (let i = 0; i < 45; i++) {
-                    const angle = Math.random() * Math.PI * 2;
-                    const speed = 4 + Math.random() * 13;
-                    particles.push({
-                        x: proj.x,
-                        y: proj.y,
-                        vx: Math.cos(angle) * speed,
-                        vy: Math.sin(angle) * speed,
-                        size: 3 + Math.random() * 5,
-                        color: i % 2 === 0 ? '#00f3ff' : '#ffe600',
-                        alpha: 1,
-                        decay: 0.03 + Math.random() * 0.02,
-                        gravity: 0.05,
-                        isSmoke: false
-                    });
-                }
+        // Dodatkowe odblokowanie audio przy pierwszej interakcji na stronie lub klawiaturze
+        window.addEventListener('pointerdown', () => {
+            if (gameStarted && !SoundFX.isMuted) {
+                SoundFX.startBackgroundMusic();
             }
+        }, { passive: true });
 
-            if (target.stains.length > 14) {
-                target.stains.shift();
+        window.addEventListener('keydown', (e) => {
+            if (gameStarted && !SoundFX.isMuted) {
+                SoundFX.startBackgroundMusic();
             }
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') slingshot.moveLeft = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') slingshot.moveRight = true;
+        });
 
-            combo++;
-            updateHUD();
-        }
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') slingshot.moveLeft = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') slingshot.moveRight = false;
+        });
 
-        function createLightningBolt(x1, y1, x2, y2) {
-            const segments = 14;
-            const points = [{ x: x1, y: y1 }];
-            for (let i = 1; i < segments; i++) {
-                const t = i / segments;
-                const bx = x1 + (x2 - x1) * t + (Math.random() - 0.5) * 75;
-                const by = y1 + (y2 - y1) * t;
-                points.push({ x: bx, y: by });
-            }
-            points.push({ x: x2, y: y2 });
-            lightnings.push({ points, alpha: 1 });
-        }
-
-        function triggerShake(intensity, frames) {
-            shakeIntensity = intensity;
-            shakeTime = frames;
-        }
-
-        function triggerFlash(color) {
-            flashColor = color;
-            flashAlpha = 1;
-        }
-
-        function spawnFloatingText(x, y, text, color) {
-            floatingTexts.push({
-                x,
-                y,
-                text,
-                color,
-                vy: -2.2,
-                alpha: 1,
-                scale: 0.5
-            });
-        }
-
-        function updateHUD() {
-            document.getElementById('scoreDisplay').textContent = score;
-            document.getElementById('comboDisplay').textContent = `x${combo}`;
-            document.getElementById('shameBar').style.width = `${shameLevel}%`;
-            document.getElementById('shamePercent').textContent = `${shameLevel}%`;
-        }
-
-        /**
-         * ============================================================================
-         * 7. AKTUALIZACJA FIZYKI I RUCHU (UPDATE)
-         * ============================================================================
-         */
+        // ==========================================
+        // 5. LOGIKA GRY (UPDATE)
+        // ==========================================
         function update() {
-            backgroundGridOffset = (backgroundGridOffset + 0.6) % 40;
+            target.wobble += target.bossMode ? 0.22 : 0.08;
+            if (target.hitTimer > 0) target.hitTimer--;
+            if (target.quoteTimer > 0) target.quoteTimer--;
+            if (slingshot.stunTimer > 0) slingshot.stunTimer--;
+            if (screenShake > 0) screenShake *= 0.85;
 
-            if (shakeTime > 0) shakeTime--;
-            if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - 0.06);
-
-            if (gameStarted) {
-                target.x += target.vx;
-                target.y += target.vy + Math.sin(Date.now() * 0.006) * 1.4;
-
-                if (Math.random() < 0.015) {
-                    target.vx = -target.vx;
+            // Ruch procy strzałkami Lewo / Prawo
+            if (gameStarted && slingshot.stunTimer <= 0) {
+                let moved = false;
+                if (slingshot.moveLeft) {
+                    slingshot.x = Math.max(65, slingshot.x - slingshot.speed);
+                    moved = true;
                 }
-                if (Math.random() < 0.02) {
-                    target.vy = (Math.random() - 0.5) * 4.5;
+                if (slingshot.moveRight) {
+                    slingshot.x = Math.min(width - 65, slingshot.x + slingshot.speed);
+                    moved = true;
                 }
-
-                const marginX = target.radius + 24;
-                const minY = 125;
-                const maxY = height * 0.56;
-
-                if (target.x < marginX) {
-                    target.x = marginX;
-                    target.vx = Math.abs(target.vx);
-                } else if (target.x > width - marginX) {
-                    target.x = width - marginX;
-                    target.vx = -Math.abs(target.vx);
+                if (moved && !slingshot.isDragging) {
+                    slingshot.dragX = slingshot.x;
                 }
-
-                if (target.y < minY) {
-                    target.y = minY;
-                    target.vy = Math.abs(target.vy);
-                } else if (target.y > maxY) {
-                    target.y = maxY;
-                    target.vy = -Math.abs(target.vy);
-                }
-
-                if (target.hitTimer > 0) target.hitTimer--;
-                if (target.quoteTimer > 0) target.quoteTimer--;
             }
 
-            const gravity = 0.42;
-            for (let i = projectiles.length - 1; i >= 0; i--) {
-                const p = projectiles[i];
-                p.trail.push({ x: p.x, y: p.y });
-                if (p.trail.length > 12) p.trail.shift();
+            // Ruch celu na boki
+            const speedMult = target.bossMode ? 2.1 : (1 + shameLevel / 130);
+            target.x += target.vx * speedMult;
+            const margin = target.radius + 35;
+            if (target.x < margin) {
+                target.x = margin;
+                target.vx = Math.abs(target.vx);
+            } else if (target.x > width - margin) {
+                target.x = width - margin;
+                target.vx = -Math.abs(target.vx);
+            }
+            target.y = Math.max(175, height * 0.25) + Math.sin(target.wobble) * (target.bossMode ? 22 : 10);
 
-                p.vy += gravity;
-                p.x += p.vx;
-                p.y += p.vy;
-                p.rotation += p.vRot;
+            // Dymienie przy wysokim poziomie wkurzenia (>= 75%)
+            if (gameStarted && shameLevel >= 75 && Math.random() < 0.45) {
+                smokeParticles.push({
+                    x: target.x + (Math.random() - 0.5) * target.radius,
+                    y: target.y - target.radius * 0.5,
+                    vx: (Math.random() - 0.5) * 1.4,
+                    vy: -1.8 - Math.random() * 1.8,
+                    r: 10 + Math.random() * 14,
+                    life: 1
+                });
+            }
 
-                const dist = Math.hypot(p.x - target.x, p.y - target.y);
-                if (dist < target.radius + p.radius * 0.75) {
-                    triggerHit(p);
-                    projectiles.splice(i, 1);
-                    continue;
+            // Tryb Bossa 100% — zamiana w wielką kupę 💩 zrzucającą pociski w dół
+            if (target.bossMode) {
+                target.bossTimer--;
+                target.bossAttackCooldown--;
+                if (target.bossAttackCooldown <= 0) {
+                    target.bossAttackCooldown = 38;
+                    bossProjectiles.push({
+                        x: target.x + (Math.random() - 0.5) * 40,
+                        y: target.y + target.radius * 0.7,
+                        vx: (Math.random() - 0.5) * 2.4,
+                        vy: 5.5 + Math.random() * 2.0,
+                        radius: 18
+                    });
                 }
 
-                if (p.y > height + 60 || p.x < -80 || p.x > width + 80) {
-                    projectiles.splice(i, 1);
-                    combo = 1;
+                if (target.bossTimer <= 0) {
+                    target.bossMode = false;
+                    target.radius = target.baseRadius;
+                    shameLevel = 0;
+                    target.stains = [];
                     updateHUD();
                 }
             }
 
-            for (let i = particles.length - 1; i >= 0; i--) {
-                const pt = particles[i];
-                pt.vy += pt.gravity;
-                pt.x += pt.vx;
-                pt.y += pt.vy;
-                pt.alpha -= pt.decay;
-                if (pt.isSmoke) pt.size += 0.35;
-                if (pt.alpha <= 0) particles.splice(i, 1);
+            // Pociski gracza
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const p = projectiles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.26; // grawitacja
+                p.rotation += 0.18;
+
+                const dist = Math.hypot(p.x - target.x, p.y - target.y);
+                if (dist < target.radius + p.radius) {
+                    const cfg = WEAPON_CONFIG[p.type];
+                    const earned = cfg.points * combo;
+                    score += earned;
+                    combo = Math.min(10, combo + 1);
+                    target.hitTimer = 14;
+                    screenShake = 14;
+                    SoundFX.playHit(p.type);
+                    spawnExplosion(p.x, p.y, cfg.color, 22);
+
+                    // Strefa trafienia (góra / środek / dół)
+                    const relY = p.y - target.y;
+                    let zoneText = '';
+                    if (relY < -target.radius * 0.25) {
+                        records.headHits++;
+                        zoneText = 'W KRZYWĄ MORDĘ!';
+                    } else if (relY <= target.radius * 0.25) {
+                        records.bellyHits++;
+                        zoneText = 'W PĘPUSZEK!';
+                    } else {
+                        records.assHits++;
+                        zoneText = 'PROSTO W DUPĘ!';
+                    }
+
+                    if (score > records.highScore) {
+                        records.highScore = score;
+                    }
+                    window.saveRecords();
+
+                    addFloatingText(p.x, p.y - 20, `+${earned} • ${zoneText}`, '#22d3ee');
+
+                    // Plamy na twarzy
+                    if (!target.bossMode && target.stains.length < 25) {
+                        target.stains.push({
+                            ox: (p.x - target.x) * 0.65,
+                            oy: (p.y - target.y) * 0.65,
+                            r: 8 + Math.random() * 10,
+                            color: cfg.color
+                        });
+                    }
+
+                    // Wzrost wkurzenia i aktywacja Bossa 100%
+                    if (!target.bossMode) {
+                        shameLevel = Math.min(100, shameLevel + cfg.shame);
+                        if (shameLevel >= 100) {
+                            target.bossMode = true;
+                            target.bossTimer = 520; // ok. 8.5 sekundy
+                            target.radius = target.baseRadius * 1.35;
+                            target.quote = 'TAK KOCHAM JAK MNIE BIJĄ!';
+                            target.quoteTimer = 260;
+                            spawnExplosion(target.x, target.y, '#854d0e', 45);
+                            addFloatingText(width / 2, height * 0.45, '💩 100% WYBUCH! UNIKAJ STRZAŁKAMI ⬅️➡️!', '#fbbf24');
+                        } else {
+                            target.quote = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+                            target.quoteTimer = 110;
+                        }
+                    } else {
+                        target.quote = 'TAK KOCHAM JAK MNIE BIJĄ!';
+                        target.quoteTimer = 120;
+                    }
+
+                    updateHUD();
+                    projectiles.splice(i, 1);
+                    continue;
+                }
+
+                if (p.y > height + 80 || p.x < -80 || p.x > width + 80) {
+                    combo = 1;
+                    updateHUD();
+                    projectiles.splice(i, 1);
+                }
             }
 
-            for (let i = lightnings.length - 1; i >= 0; i--) {
-                lightnings[i].alpha -= 0.08;
-                if (lightnings[i].alpha <= 0) lightnings.splice(i, 1);
+            // Pociski zrzucane przez Bossa
+            for (let i = bossProjectiles.length - 1; i >= 0; i--) {
+                const bp = bossProjectiles[i];
+                bp.x += bp.vx;
+                bp.y += bp.vy;
+
+                const distToSlingshot = Math.hypot(bp.x - slingshot.x, bp.y - slingshot.y);
+                if (distToSlingshot < 46) {
+                    bossProjectiles.splice(i, 1);
+                    slingshot.stunTimer = 50;
+                    screenShake = 18;
+                    spawnExplosion(slingshot.x, slingshot.y, '#854d0e', 28);
+                    addFloatingText(slingshot.x, slingshot.y - 45, '💩 TRAFIONY! UNIKAJ STRZAŁKAMI ⬅️➡️!', '#fbbf24');
+                    continue;
+                }
+
+                if (bp.y > height + 60) {
+                    bossProjectiles.splice(i, 1);
+                }
+            }
+
+            // Cząsteczki eksplozji, dymu i napisy
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.vy += 0.15;
+                pt.life -= 0.03;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = smokeParticles.length - 1; i >= 0; i--) {
+                const sm = smokeParticles[i];
+                sm.x += sm.vx;
+                sm.y += sm.vy;
+                sm.r += 0.35;
+                sm.life -= 0.022;
+                if (sm.life <= 0) smokeParticles.splice(i, 1);
             }
 
             for (let i = floatingTexts.length - 1; i >= 0; i--) {
                 const ft = floatingTexts[i];
-                ft.y += ft.vy;
-                ft.scale = Math.min(1.15, ft.scale + 0.08);
-                ft.alpha -= 0.018;
-                if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+                ft.y -= 1.4;
+                ft.life -= 0.02;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
             }
         }
 
-        /**
-         * ============================================================================
-         * 8. RENDEROWANIE GRAFIKI NEON-CYBERPUNK NA CANVASIE (DRAW)
-         * ============================================================================
-         */
-        function drawBackground() {
-            const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-            bgGrad.addColorStop(0, '#090518');
-            bgGrad.addColorStop(0.55, '#140b2e');
-            bgGrad.addColorStop(1, '#1e0b36');
-            ctx.fillStyle = bgGrad;
-            ctx.fillRect(0, 0, width, height);
-
-            const sunY = height * 0.42;
-            const sunRadius = Math.min(width, height) * 0.22;
-            const sunGrad = ctx.createLinearGradient(0, sunY - sunRadius, 0, sunY + sunRadius);
-            sunGrad.addColorStop(0, 'rgba(255, 0, 127, 0.32)');
-            sunGrad.addColorStop(1, 'rgba(255, 230, 0, 0.05)');
-            ctx.fillStyle = sunGrad;
-            ctx.beginPath();
-            ctx.arc(width * 0.5, sunY, sunRadius, 0, Math.PI * 2);
-            ctx.fill();
-
-            const horizonY = height * 0.62;
-            ctx.strokeStyle = 'rgba(0, 243, 255, 0.16)';
-            ctx.lineWidth = 1;
-
-            const cols = 14;
-            for (let i = -cols; i <= cols; i++) {
-                const topX = width * 0.5 + i * 45;
-                const botX = width * 0.5 + i * 160;
-                ctx.beginPath();
-                ctx.moveTo(topX, horizonY);
-                ctx.lineTo(botX, height);
-                ctx.stroke();
-            }
-
-            for (let y = horizonY; y < height; y += 28) {
-                const offsetY = y + (backgroundGridOffset * 0.7);
-                if (offsetY < height) {
-                    ctx.beginPath();
-                    ctx.moveTo(0, offsetY);
-                    ctx.lineTo(width, offsetY);
-                    ctx.stroke();
-                }
-            }
-
-            ctx.strokeStyle = '#ff007f';
-            ctx.lineWidth = 2;
-            ctx.shadowColor = '#ff007f';
-            ctx.shadowBlur = 12;
-            ctx.beginPath();
-            ctx.moveTo(0, horizonY);
-            ctx.lineTo(width, horizonY);
-            ctx.stroke();
-            ctx.shadowBlur = 0;
-        }
-
-        function drawMitoman() {
-            ctx.save();
-            ctx.translate(target.x, target.y);
-
-            if (target.hitTimer > 0) {
-                ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
-            }
-
-            const auraColor = target.hitTimer > 0 ? '#ff0055' : '#00f3ff';
-            ctx.shadowColor = auraColor;
-            ctx.shadowBlur = 24;
-
-            ctx.beginPath();
-            ctx.arc(0, 0, target.radius + 5, 0, Math.PI * 2);
-            ctx.strokeStyle = auraColor;
-            ctx.lineWidth = 4;
-            ctx.stroke();
-            ctx.shadowBlur = 0;
-
-            if (customTargetImage) {
-                ctx.save();
-                ctx.beginPath();
-                ctx.arc(0, 0, target.radius, 0, Math.PI * 2);
-                ctx.clip();
-
-                if (isDefaultPhoto) {
-                    const iw = customTargetImage.naturalWidth || customTargetImage.width;
-                    const ih = customTargetImage.naturalHeight || customTargetImage.height;
-                    const sx = iw * targetCropRect.sx;
-                    const sy = ih * targetCropRect.sy;
-                    const sw = iw * targetCropRect.sw;
-                    const sh = ih * targetCropRect.sh;
-                    ctx.drawImage(
-                        customTargetImage,
-                        sx, sy, sw, sh,
-                        -target.radius, -target.radius,
-                        target.radius * 2, target.radius * 2
-                    );
-                } else {
-                    const iw = customTargetImage.naturalWidth || customTargetImage.width;
-                    const ih = customTargetImage.naturalHeight || customTargetImage.height;
-                    const minSide = Math.min(iw, ih);
-                    const sx = (iw - minSide) * 0.5;
-                    const sy = (ih - minSide) * 0.5;
-                    ctx.drawImage(
-                        customTargetImage,
-                        sx, sy, minSide, minSide,
-                        -target.radius, -target.radius,
-                        target.radius * 2, target.radius * 2
-                    );
-                }
-                ctx.restore();
-            } else {
-                // Stylizowany awatar awaryjny (gdy brak załadowanego zdjęcia)
-                ctx.beginPath();
-                ctx.arc(0, 0, target.radius, 0, Math.PI * 2);
-                ctx.fillStyle = '#1e1b2e';
-                ctx.fill();
-
-                ctx.fillStyle = '#fde68a';
-                ctx.beginPath();
-                ctx.arc(0, 4, target.radius * 0.62, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.fillStyle = '#0f172a';
-                ctx.beginPath();
-                ctx.arc(-14, -6, 6, 0, Math.PI * 2);
-                ctx.arc(14, -6, 6, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.fillStyle = '#f59e0b';
-                ctx.beginPath();
-                ctx.moveTo(0, 2);
-                ctx.lineTo(target.radius * 0.85, 8);
-                ctx.lineTo(0, 14);
-                ctx.closePath();
-                ctx.fill();
-            }
-
-            // Plamy po trafieniach przyklejone do Mitomana
-            target.stains.forEach(s => {
-                ctx.fillStyle = s.color;
-                ctx.beginPath();
-                ctx.arc(s.rx, s.ry, s.size, 0, Math.PI * 2);
-                ctx.fill();
-            });
-
-            // Celownik na czole celu
-            const chY = -target.radius * 0.28;
-            ctx.save();
-            ctx.translate(0, chY);
-            ctx.strokeStyle = target.hitTimer > 0 ? '#ffe600' : 'rgba(255, 0, 85, 0.88)';
-            ctx.shadowColor = '#ff0055';
-            ctx.shadowBlur = 10;
-            ctx.lineWidth = 2;
-
-            ctx.beginPath();
-            ctx.arc(0, 0, 14, 0, Math.PI * 2);
-            ctx.stroke();
-
-            ctx.beginPath();
-            ctx.moveTo(-21, 0);
-            ctx.lineTo(-7, 0);
-            ctx.moveTo(7, 0);
-            ctx.lineTo(21, 0);
-            ctx.moveTo(0, -21);
-            ctx.lineTo(0, -7);
-            ctx.moveTo(0, 7);
-            ctx.lineTo(0, 21);
-            ctx.stroke();
-
-            ctx.fillStyle = '#ff0055';
-            ctx.beginPath();
-            ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-
-            ctx.fillStyle = '#ff007f';
-            ctx.font = 'bold 14px "Chakra Petch", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('🎯 MITOMAN', 0, target.radius + 22);
-
-            if (target.quoteTimer > 0 && target.quote) {
-                const bubbleY = -target.radius - 32;
-                ctx.font = 'bold 13px "Chakra Petch", sans-serif';
-                const textW = ctx.measureText(target.quote).width + 22;
-
-                ctx.fillStyle = 'rgba(15, 10, 35, 0.92)';
-                ctx.strokeStyle = '#ffe600';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.roundRect(-textW / 2, bubbleY - 16, textW, 28, 10);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.fillStyle = '#ffe600';
-                ctx.fillText(target.quote, 0, bubbleY + 3);
-            }
-
-            ctx.restore();
-        }
-
-        function drawSlingshotAndTrajectory() {
-            const leftForkX = slingshot.x - slingshot.forkWidth;
-            const rightForkX = slingshot.x + slingshot.forkWidth;
-            const forkTopY = slingshot.y - 38;
-
-            ctx.strokeStyle = '#ff007f';
-            ctx.lineWidth = 6;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(leftForkX, forkTopY);
-            ctx.lineTo(slingshot.pullX, slingshot.pullY);
-            ctx.stroke();
-
-            if (slingshot.isDragging) {
-                const dx = slingshot.x - slingshot.pullX;
-                const dy = forkTopY - slingshot.pullY;
-                const vx = dx * 0.23;
-                const vy = dy * 0.23;
-                const gravity = 0.42;
-
-                ctx.fillStyle = 'rgba(0, 243, 255, 0.75)';
-                for (let step = 2; step <= 26; step += 2) {
-                    const tx = slingshot.pullX + vx * step;
-                    const ty = slingshot.pullY + vy * step + 0.5 * gravity * step * step;
-                    ctx.beginPath();
-                    ctx.arc(tx, ty, Math.max(2, 6 - step * 0.15), 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            }
-
-            drawProjectileSprite(slingshot.pullX, slingshot.pullY, currentWeapon, 0, 26);
-
-            ctx.strokeStyle = '#00f3ff';
-            ctx.lineWidth = 6;
-            ctx.beginPath();
-            ctx.moveTo(rightForkX, forkTopY);
-            ctx.lineTo(slingshot.pullX, slingshot.pullY);
-            ctx.stroke();
-
-            ctx.shadowColor = '#00f3ff';
-            ctx.shadowBlur = 15;
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 11;
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-
-            ctx.beginPath();
-            ctx.moveTo(slingshot.x, slingshot.y + 45);
-            ctx.lineTo(slingshot.x, slingshot.y);
-            ctx.lineTo(leftForkX, forkTopY);
-            ctx.moveTo(slingshot.x, slingshot.y);
-            ctx.lineTo(rightForkX, forkTopY);
-            ctx.stroke();
-            ctx.shadowBlur = 0;
-        }
-
-        function drawProjectileSprite(x, y, type, rotation, size) {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.rotate(rotation);
-
-            let emoji = '💩';
-            let glow = '#d97706';
-            if (type === 'tomato') {
-                emoji = '🍅';
-                glow = '#ef4444';
-            } else if (type === 'powerbank') {
-                emoji = '🔋';
-                glow = '#00f3ff';
-            }
-
-            ctx.shadowColor = glow;
-            ctx.shadowBlur = 14;
-            ctx.font = `${size * 1.7}px Arial`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(emoji, 0, 2);
-            ctx.restore();
-        }
-
-        function drawProjectiles() {
-            projectiles.forEach(p => {
-                p.trail.forEach((pt, idx) => {
-                    const ratio = idx / p.trail.length;
-                    ctx.fillStyle = p.type === 'poop'
-                        ? `rgba(217, 119, 6, ${ratio * 0.4})`
-                        : p.type === 'tomato'
-                            ? `rgba(239, 68, 68, ${ratio * 0.45})`
-                            : `rgba(0, 243, 255, ${ratio * 0.55})`;
-                    ctx.beginPath();
-                    ctx.arc(pt.x, pt.y, p.radius * ratio * 0.6, 0, Math.PI * 2);
-                    ctx.fill();
-                });
-
-                drawProjectileSprite(p.x, p.y, p.type, p.rotation, p.radius);
-            });
-        }
-
-        function drawEffects() {
-            lightnings.forEach(bolt => {
-                ctx.save();
-                ctx.strokeStyle = `rgba(0, 243, 255, ${bolt.alpha})`;
-                ctx.shadowColor = '#00f3ff';
-                ctx.shadowBlur = 25;
-                ctx.lineWidth = 6;
-                ctx.beginPath();
-                bolt.points.forEach((pt, idx) => {
-                    if (idx === 0) ctx.moveTo(pt.x, pt.y);
-                    else ctx.lineTo(pt.x, pt.y);
-                });
-                ctx.stroke();
-
-                ctx.strokeStyle = `rgba(255, 255, 255, ${bolt.alpha})`;
-                ctx.lineWidth = 2.5;
-                ctx.stroke();
-                ctx.restore();
-            });
-
-            particles.forEach(pt => {
-                ctx.save();
-                ctx.globalAlpha = Math.max(0, pt.alpha);
-                ctx.fillStyle = pt.color;
-                ctx.beginPath();
-                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            });
-
-            floatingTexts.forEach(ft => {
-                ctx.save();
-                ctx.globalAlpha = Math.max(0, ft.alpha);
-                ctx.translate(ft.x, ft.y);
-                ctx.scale(ft.scale, ft.scale);
-                ctx.font = '34px "Bangers", cursive';
-                ctx.textAlign = 'center';
-                ctx.strokeStyle = '#000000';
-                ctx.lineWidth = 5;
-                ctx.strokeText(ft.text, 0, 0);
-                ctx.fillStyle = ft.color;
-                ctx.fillText(ft.text, 0, 0);
-                ctx.restore();
-            });
-
-            if (flashAlpha > 0) {
-                ctx.save();
-                ctx.globalAlpha = flashAlpha;
-                ctx.fillStyle = flashColor;
-                ctx.fillRect(0, 0, width, height);
-                ctx.restore();
-            }
-        }
-
+        // ==========================================
+        // 6. RYSOWANIE (DRAW)
+        // ==========================================
         function draw() {
             ctx.save();
-
-            if (shakeTime > 0) {
-                const sx = (Math.random() - 0.5) * shakeIntensity;
-                const sy = (Math.random() - 0.5) * shakeIntensity;
-                ctx.translate(sx, sy);
+            if (screenShake > 0.5) {
+                ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
             }
 
-            drawBackground();
-            if (gameStarted) {
-                drawMitoman();
-                drawSlingshotAndTrajectory();
-                drawProjectiles();
-                drawEffects();
+            // Tło cyber-arenowe
+            const grad = ctx.createRadialGradient(width / 2, height * 0.3, 40, width / 2, height / 2, Math.max(width, height));
+            grad.addColorStop(0, target.bossMode ? '#3b1706' : '#1e0b36');
+            grad.addColorStop(1, '#07020e');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Siatka w tle
+            ctx.strokeStyle = 'rgba(236, 72, 153, 0.08)';
+            ctx.lineWidth = 1;
+            const gridSize = 48;
+            for (let x = 0; x < width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
             }
+            for (let y = 0; y < height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            // Dym unoszący się z celu
+            for (const sm of smokeParticles) {
+                ctx.fillStyle = `rgba(160, 160, 175, ${sm.life * 0.38})`;
+                ctx.beginPath();
+                ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Rysowanie Celu (Mitoman lub wielka kupa 💩 w trybie Bossa 100%)
+            ctx.save();
+            ctx.translate(target.x, target.y);
+            if (target.hitTimer > 0) {
+                const s = 1 + Math.sin(target.hitTimer) * 0.14;
+                ctx.scale(s, s);
+            }
+
+            if (target.bossMode) {
+                ctx.font = Math.round(target.radius * 1.95) + 'px serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('💩', 0, 4);
+            } else {
+                ctx.beginPath();
+                ctx.arc(0, 0, target.radius, 0, Math.PI * 2);
+                ctx.closePath();
+                ctx.save();
+                ctx.clip();
+
+                if (target.imgLoaded && target.img) {
+                    const iw = target.img.width;
+                    const ih = target.img.height;
+                    const sx = iw * 0.14;
+                    const sy = ih * 0.04;
+                    const sSize = Math.min(iw * 0.56, ih * 0.44);
+                    ctx.drawImage(target.img, sx, sy, sSize, sSize, -target.radius, -target.radius, target.radius * 2, target.radius * 2);
+                } else {
+                    ctx.fillStyle = '#3b0764';
+                    ctx.fillRect(-target.radius, -target.radius, target.radius * 2, target.radius * 2);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '900 18px Inter';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('MITOMAN', 0, 6);
+                }
+
+                for (const st of target.stains) {
+                    ctx.fillStyle = st.color;
+                    ctx.beginPath();
+                    ctx.arc(st.ox, st.oy, st.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // Neonowa obwódka celu
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = '#ec4899';
+                ctx.beginPath();
+                ctx.arc(0, 0, target.radius, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#22d3ee';
+                ctx.beginPath();
+                ctx.arc(0, 0, target.radius + 6, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Dymek z tekstem Mitomana
+            if (target.quoteTimer > 0 && target.quote) {
+                ctx.save();
+                ctx.font = '800 13px Inter';
+                const textW = ctx.measureText(target.quote).width;
+                const boxW = textW + 26;
+                const boxH = 34;
+                const bx = Math.min(Math.max(12, target.x - boxW / 2), width - boxW - 12);
+                const by = Math.max(82, target.y - target.radius - 52);
+
+                ctx.fillStyle = target.bossMode ? '#fef08a' : '#ffffff';
+                ctx.beginPath();
+                ctx.roundRect(bx, by, boxW, boxH, 12);
+                ctx.fill();
+
+                ctx.fillStyle = '#090312';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(target.quote, bx + boxW / 2, by + boxH / 2);
+                ctx.restore();
+            }
+
+            // Rysowanie procy na dole ekranu
+            const forkLeftX = slingshot.x - 36;
+            const forkRightX = slingshot.x + 36;
+            const forkTopY = slingshot.y - 28;
+
+            // Tylna guma procy
+            ctx.strokeStyle = '#ec4899';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(forkLeftX, forkTopY);
+            ctx.lineTo(slingshot.dragX, slingshot.dragY);
+            ctx.stroke();
+
+            // Amunicja w procy
+            if (slingshot.stunTimer <= 0) {
+                ctx.font = '34px serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(WEAPON_CONFIG[currentWeapon].emoji, slingshot.dragX, slingshot.dragY);
+            } else {
+                ctx.font = 'bold 14px Inter';
+                ctx.fillStyle = '#fbbf24';
+                ctx.textAlign = 'center';
+                ctx.fillText('💫 OGŁUSZONY!', slingshot.x, slingshot.y - 48);
+            }
+
+            // Przednia guma procy
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(forkRightX, forkTopY);
+            ctx.lineTo(slingshot.dragX, slingshot.dragY);
+            ctx.stroke();
+
+            // Widełki procy
+            ctx.strokeStyle = slingshot.stunTimer > 0 ? '#78350f' : '#a855f7';
+            ctx.lineWidth = 9;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(slingshot.x, slingshot.y + 52);
+            ctx.lineTo(slingshot.x, slingshot.y + 6);
+            ctx.lineTo(forkLeftX, forkTopY);
+            ctx.moveTo(slingshot.x, slingshot.y + 6);
+            ctx.lineTo(forkRightX, forkTopY);
+            ctx.stroke();
+
+            // Linia celowania podczas naciągania
+            if (slingshot.isDragging) {
+                const dx = slingshot.x - slingshot.dragX;
+                const dy = slingshot.y - slingshot.dragY;
+                const cfg = WEAPON_CONFIG[currentWeapon];
+                ctx.fillStyle = 'rgba(34, 211, 238, 0.55)';
+                for (let t = 1; t <= 10; t++) {
+                    const stepT = t * 2.4;
+                    const px = slingshot.dragX + dx * cfg.speedMult * stepT;
+                    const py = slingshot.dragY + dy * cfg.speedMult * stepT + 0.5 * 0.26 * stepT * stepT;
+                    ctx.beginPath();
+                    ctx.arc(px, py, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Lecące pociski gracza
+            for (const p of projectiles) {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation);
+                ctx.font = '34px serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(p.emoji, 0, 0);
+                ctx.restore();
+            }
+
+            // Pociski zrzucane przez Bossa
+            for (const bp of bossProjectiles) {
+                ctx.font = '34px serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('💩', bp.x, bp.y);
+            }
+
+            // Cząsteczki rozprysku
+            for (const pt of particles) {
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // Latające punkty i strefy trafień
+            for (const ft of floatingTexts) {
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.font = '900 15px Inter';
+                ctx.fillStyle = ft.color;
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x, ft.y);
+            }
+            ctx.globalAlpha = 1;
 
             ctx.restore();
         }
 
-        /**
-         * ============================================================================
-         * 9. GŁÓWNA PĘTLA GRY (GAME LOOP)
-         * ============================================================================
-         */
         function gameLoop() {
             update();
             draw();
             requestAnimationFrame(gameLoop);
         }
 
-        function initApp() {
-            resizeCanvas();
-            gameLoop();
-        }
+        window.addEventListener('resize', resizeCanvas);
 
-        if (document.readyState === 'complete' || document.readyState === 'interactive') {
-            initApp();
-        } else {
-            window.addEventListener('DOMContentLoaded', initApp);
-        }
+        window.onload = function() {
+            resizeCanvas();
+            window.updateRecordsUI();
+            SoundFX.loadDefaultBackgroundMusic();
+            gameLoop();
+        };
     </script>
 </body>
 </html>
